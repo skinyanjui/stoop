@@ -16,7 +16,11 @@ export function Header({
   user,
   onOpenAdd,
   onOpenProfile,
-  onGoHome,
+  view,
+  onlySaved,
+  onBrowse,
+  onMap,
+  onSaved,
 }: {
   place: string;
   onPlaceChange: (next: string) => void;
@@ -31,30 +35,19 @@ export function Header({
   user: UserProfile | null;
   onOpenAdd: () => void;
   onOpenProfile: () => void;
-  onGoHome: () => void;
+  view: 'list' | 'map';
+  onlySaved: boolean;
+  onBrowse: () => void;
+  onMap: () => void;
+  onSaved: () => void;
 }) {
   return (
     <header className="header">
-      <h1 className="brand">
-        <a
-          href="/"
-          className="brand-link"
-          aria-label="Stoop — go to home"
-          onClick={(e) => {
-            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
-              return;
-            }
-            e.preventDefault();
-            onGoHome();
-          }}
-        >
-          <span className="brand-mark" aria-hidden="true">
-            <GarageIcon />
-          </span>
-          <span className="brand-name">Stoop</span>
-          <span className="brand-sub">sales near you</span>
-        </a>
-      </h1>
+      <nav className="desktop-discovery-nav" aria-label="Discovery views">
+        <button type="button" aria-label="Garage sales" aria-pressed={view === 'list' && !onlySaved} onClick={onBrowse}><GarageIcon size={23} /></button>
+        <button type="button" aria-label="Map" aria-pressed={view === 'map'} onClick={onMap}><Icon name="map" size={22} /></button>
+        <button type="button" aria-label="Saved sales" aria-pressed={view === 'list' && onlySaved} onClick={onSaved}><Icon name="heart" size={22} /></button>
+      </nav>
       <form
         className="search"
         role="search"
@@ -140,7 +133,7 @@ export function Header({
           onClick={onOpenAdd}
         >
           <Icon name="plus" />
-          Add sale
+          List a sale
         </button>
         <button
           type="button"
