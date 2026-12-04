@@ -83,6 +83,14 @@ export function SaleList({
         </div>
       );
     }
+    if (hasFilters) {
+      return (
+        <div className="empty">
+          <h3>No sales match these filters</h3>
+          <button type="button" className="btn btn-primary" onClick={onClearAll}>Clear filters</button>
+        </div>
+      );
+    }
     return (
       <div className="empty">
         <h3>{areaName ? `No sales in ${areaName} yet` : 'No sales here yet'}</h3>
