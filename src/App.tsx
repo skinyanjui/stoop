@@ -141,13 +141,11 @@ export default function App() {
   const [termsAccepted, setTermsAccepted] = useState<boolean>(() =>
     readLocalFlag(TERMS_KEY),
   );
-  const [topHidden, setTopHidden] = useState(false);
   const [userLoc, setUserLoc] = useState<UserLocation | null>(null);
 
   const opener = useRef<HTMLElement | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const appRef = useRef<HTMLDivElement>(null);
   const hashDone = useRef(false);
   const lastAdd = useRef(0);
   const authSeqRef = useRef(0);
@@ -498,45 +496,9 @@ export default function App() {
     setViewReq({ ...req, n: ++reqSeq.current });
   };
 
-  const goHome = () => {
-    userMovedMapRef.current = true;
-    navSeqRef.current++;
-    searchCtrlRef.current?.abort();
-    locateCtrlRef.current?.abort();
-    setSearching(false);
-    setLocating(false);
-    clearAll();
-    setPlace('');
-    setPlaceSuggestions([]);
-    setSelectedId(null);
-    setHoverId(null);
-    setView('list');
-    setTopHidden(false);
-    setAdding(false);
-    setEditing(null);
-    setDraftPin(null);
-    setProfileOpen(false);
-    setPaySheet(false);
-    setActiveAd(null);
-    setHoldTarget(null);
-    setLegalPage(null);
-    setContactSeed(null);
-    if (userLoc) {
-      setAreaName(userAreaNameRef.current || 'Near you');
-      goTo({ lat: userLoc.lat, lng: userLoc.lng, zoom: userLoc.precise ? 12 : 11 });
-    } else {
-      setAreaName(null);
-      goTo(DEFAULT_MAP_VIEW);
-    }
-    scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-    if (typeof window !== 'undefined' && window.location.hash) {
-      window.history.replaceState(
-        null,
-        '',
-        window.location.pathname + window.location.search,
-      );
-    }
-  };
+  const browseGarage = () => { setOnlySaved(false); setView('list'); setSelectedId(null); };
+  const browseSaved = () => { setOnlySaved(true); setView('list'); setSelectedId(null); };
+  const browseMap = () => { setView('map'); setSelectedId(null); };
 
   const browseSampleSales = () => {
     userMovedMapRef.current = true;
@@ -606,7 +568,6 @@ export default function App() {
     userMovedMapRef.current = true;
     navSeqRef.current++;
     setSelectedId(null);
-    setTopHidden(false);
     setAreaName(target.name);
     goTo({
       lat: target.lat,
@@ -942,7 +903,6 @@ export default function App() {
             userAreaNameRef.current = ip.label;
             if (navSeqRef.current === seq) {
               setSelectedId(null);
-              setTopHidden(false);
               setAreaName(ip.label);
               setPlace('');
               setPlaceSuggestions([]);
@@ -980,7 +940,6 @@ export default function App() {
         setUserLoc({ lat, lng, precise: true });
         if (navSeqRef.current === seq) {
           setSelectedId(null);
-          setTopHidden(false);
           setAreaName('Near you');
           setPlace('');
           setPlaceSuggestions([]);
@@ -1003,84 +962,6 @@ export default function App() {
       { enableHighAccuracy: true, maximumAge: 30_000, timeout: 8000 },
     );
   };
-
-  // Mobile header/filter collapse measurement & orientation recovery
-  useEffect(() => {
-    const app = appRef.current;
-    if (!app) return;
-    const hd = app.querySelector('.header') as HTMLElement | null;
-    const fl = app.querySelector('.panel > .filters') as HTMLElement | null;
-    const ct = app.querySelector('.panel > .panel-count') as HTMLElement | null;
-    const setVars = () => {
-      if (hd) app.style.setProperty('--hh', `${hd.offsetHeight}px`);
-      if (fl) app.style.setProperty('--fh', `${fl.offsetHeight}px`);
-      if (ct) app.style.setProperty('--ch', `${ct.offsetHeight}px`);
-    };
-    setVars();
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(setVars) : null;
-    if (ro) [hd, fl, ct].forEach((x) => x && ro.observe(x));
-
-    const mq = window.matchMedia('(max-width: 767px)');
-    let orientTimer: ReturnType<typeof setTimeout> | null = null;
-    const onViewportShift = () => {
-      setTopHidden(false);
-      setVars();
-      if (orientTimer) clearTimeout(orientTimer);
-      orientTimer = setTimeout(() => {
-        orientTimer = null;
-        setVars();
-      }, 160);
-    };
-    mq.addEventListener?.('change', onViewportShift);
-    window.addEventListener('orientationchange', onViewportShift);
-    return () => {
-      if (orientTimer) clearTimeout(orientTimer);
-      ro?.disconnect();
-      mq.removeEventListener?.('change', onViewportShift);
-      window.removeEventListener('orientationchange', onViewportShift);
-    };
-  }, []);
-
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el || view !== 'list') {
-      setTopHidden(false);
-      return;
-    }
-    let last = el.scrollTop;
-    let lock = 0;
-    const onScroll = () => {
-      if (!window.matchMedia('(max-width: 767px)').matches) {
-        setTopHidden(false);
-        return;
-      }
-      const now = Date.now();
-      if (now < lock) {
-        last = el.scrollTop;
-        return;
-      }
-      const top = el.scrollTop;
-      const d = top - last;
-      if (top <= 8) {
-        setTopHidden(false);
-        last = top;
-        return;
-      }
-      if (d > 10 && top > 120) {
-        setTopHidden(true);
-        lock = now + 350;
-        last = top;
-      } else if (d < -10) {
-        setTopHidden(false);
-        lock = now + 350;
-        last = top;
-      } else if (Math.abs(d) > 10) {
-        last = top;
-      }
-    };
-    el.addEventListener('scroll', onScroll, { passive: true });
-    return () => el.removeEventListener('scroll', onScroll);
-  }, [view]);
 
   const pinSelect = (id: string | null) => {
     setSelectedId(id);
@@ -1415,8 +1296,7 @@ export default function App() {
 
   return (
     <div
-      className={`app${view === 'list' ? ' is-list' : ''}${topHidden && view === 'list' ? ' top-hidden' : ''}`}
-      ref={appRef}
+      className="app stoop-discovery"
     >
       <SeoHead selected={selected} sales={visible} legalPage={legalPage} />
       <Header
@@ -1433,24 +1313,19 @@ export default function App() {
         user={user}
         onOpenAdd={() => openAdd()}
         onOpenProfile={openProfile}
-        onGoHome={goHome}
+        view={view}
+        onlySaved={onlySaved}
+        onBrowse={browseGarage}
+        onMap={browseMap}
+        onSaved={browseSaved}
       />
 
       <FilterBar>
-        <FilterChips floating={false} bar {...filterProps} />
+        <FilterChips floating={false} bar {...filterProps} areaName={areaName} />
       </FilterBar>
 
       <main className="main" data-view={view}>
         <section className="panel" aria-label="Sale listings">
-          <FilterChips floating={false} {...filterProps} />
-          <div className="panel-count">
-            <strong>
-              {loading
-                ? 'Finding sales…'
-                : `${visible.length} ${visible.length === 1 ? 'sale' : 'sales'}`}
-            </strong>
-            <span>{areaName || 'Current map area'}</span>
-          </div>
           <div className="panel-scroll" ref={scrollRef}>
             <SaleList
               loading={loading}
@@ -1466,7 +1341,7 @@ export default function App() {
               onSave={toggleSave}
               onOpenAd={openAd}
               onClearAll={clearAll}
-              onShowMatchesOnMap={goTo}
+              onShowMatchesOnMap={(req) => { setView('map'); goTo(req); }}
               onOpenAdd={() => openAdd()}
               areaName={areaName}
               onResetArea={browseSampleSales}
@@ -1490,9 +1365,6 @@ export default function App() {
             onView={onView}
             userLoc={userLoc}
           />
-          <div className="map-filters">
-            <FilterChips floating {...filterProps} />
-          </div>
         </section>
 
         {selected && (
@@ -1510,7 +1382,10 @@ export default function App() {
 
       <BottomBar
         view={view}
-        onChangeView={setView}
+        onlySaved={onlySaved}
+        onBrowse={browseGarage}
+        onMap={browseMap}
+        onSaved={browseSaved}
         onOpenAdd={() => openAdd()}
         onOpenProfile={openProfile}
         user={user}
