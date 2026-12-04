@@ -11,15 +11,12 @@ import {
   smsShareUrl,
   timeRange,
 } from '../utils/format';
-import { EndingSoonBadge } from './EndingSoonBanner';
 import {
   Arrow,
   Icon,
-  PayRow,
-  RefreshBadge,
   Tags,
 } from './Icons';
-import { DirectionsIconLink, SaveIconButton } from './SaleActions';
+import { SaveIconButton } from './SaleActions';
 
 const CAN_HOVER =
   typeof window !== 'undefined' &&
@@ -426,7 +423,6 @@ export function SaleRow({
 }) {
   const chips = s.items && s.items.length ? s.items : s.cats;
   const photos = photosOf(s);
-  const badge = <RefreshBadge s={s} />;
   const dist = getDistanceDisplay(userLoc, s);
 
   const [holding, setHolding] = useState(false);
@@ -508,62 +504,20 @@ export function SaleRow({
       <Gallery
         photos={photos}
         title={s.title}
-        badge={badge}
-        topLeftBadge={<EndingSoonBadge s={s} />}
+        badge={dist ? <span className="sale-distance" aria-label={dist.ariaLabel} title={dist.title}>{dist.display}</span> : null}
       />
 
-      <button
-        type="button"
-        className="srow-main"
-        aria-expanded={!!selected}
-        onClick={() => onToggle(s.id)}
-      >
-        <span className="srow-title">{s.title}</span>
-        <span className="srow-meta">
-          <b>{`${dayLabel(s.date)} ${timeRange(s)}`}</b>
-        </span>
-        <span className="srow-meta srow-loc">
-          <span className="srow-addr">{s.address.split(',')[0]}</span>
-          {dist && (
-            <>
-              <span className="srow-sep" aria-hidden="true">
-                ·
-              </span>
-              <span
-                className="srow-dist"
-                aria-label={dist.ariaLabel}
-                title={dist.title}
-              >
-                {dist.approximate && (
-                  <span className="srow-dist-tilde" aria-hidden="true">
-                    ~
-                  </span>
-                )}
-                {dist.text}
-              </span>
-            </>
-          )}
-        </span>
-      </button>
-
       <div className="srow-top-actions">
-        <SaveIconButton
-          saleId={s.id}
-          title={s.title}
-          saved={saved}
-          onSave={onSave}
-        />
-        <DirectionsIconLink sale={s} extraClassName="dir" />
+        <SaveIconButton saleId={s.id} title={s.title} saved={saved} onSave={onSave} />
       </div>
-
       <div className="srow-tags">
-        <Tags cats={chips} responsive maxRows={1} />
+        <Tags cats={Array.from(new Set(chips.map((tag) => tag.trim()).filter(Boolean)))} responsive maxRows={1} />
       </div>
-      {s.pay && s.pay.length > 0 ? (
-        <PayRow pay={s.pay} />
-      ) : (
-        <div className="srow-pay is-empty" aria-hidden="true" />
-      )}
+      <button type="button" className="srow-main" aria-expanded={!!selected}
+        aria-label={`View ${s.title}: ${dayLabel(s.date)}, ${timeRange(s)}`}
+        onClick={() => onToggle(s.id)}>
+        <span className="srow-schedule">{dayLabel(s.date)} · {timeRange(s)}</span>
+      </button>
     </article>
   );
 }
