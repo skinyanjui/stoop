@@ -467,7 +467,6 @@ export function AddSaleDialog({
 
   const validateStep1 = (): Record<string, string | undefined> => {
     const er: Record<string, string | undefined> = {};
-    if (!f.title.trim()) er.title = 'Give your sale a name.';
     if (!f.date || (dayDiff(f.date) < 0 && f.date !== initial?.date))
       er.date = 'Pick today or a day coming up.';
     if (!f.start || !f.end || f.end <= f.start)
@@ -616,7 +615,7 @@ export function AddSaleDialog({
     if (!termsAccepted) onAcceptTerms();
     sent.current = true;
     onSubmit({
-      title: f.title.trim(),
+      title: f.title.trim() || f.saleType,
       address: fullAddress || f.street.trim(),
       date: f.date,
       start: f.start,
@@ -711,7 +710,7 @@ export function AddSaleDialog({
               )}
 
               <div className="field">
-                <label htmlFor="f-title">Sale name</label>
+                <label htmlFor="f-title">Sale name (optional)</label>
                 <input
                   id="f-title"
                   className="input"
