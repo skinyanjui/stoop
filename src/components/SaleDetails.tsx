@@ -5,7 +5,8 @@ import { fmtDate, getDistanceDisplay, timeRange } from '../utils/format';
 import { AddToCalendarMenu } from './AddToCalendarMenu';
 import { EndingSoonBadge, EndingSoonBanner } from './EndingSoonBanner';
 import { Icon, PayIcon, RefreshBadge, Tags } from './Icons';
-import { DirectionsIconLink, SaveIconButton } from './SaleActions';
+import { SaveIconButton } from './SaleActions';
+import { directionsUrl } from '../utils/geocode';
 import { Gallery, photosOf, ShareMenu } from './SaleCard';
 import { SaleWeather } from './SaleWeather';
 
@@ -67,10 +68,6 @@ export function SaleDetails({
             title={s.title}
             saved={saved}
             onSave={onSave}
-            extraClassName="details-pill-btn"
-          />
-          <DirectionsIconLink
-            sale={s}
             extraClassName="details-pill-btn"
           />
           {onReport && (
@@ -156,15 +153,7 @@ export function SaleDetails({
             s={s}
             onShared={(msg) => onToast?.(msg)}
           />
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm details-save-btn"
-            aria-pressed={saved}
-            onClick={() => onSave(s.id)}
-          >
-            <Icon name="heart" size={14} />
-            {saved ? 'Saved' : 'Save'}
-          </button>
+          <a className="btn btn-primary detail-directions" href={directionsUrl(s)} target="_blank" rel="noopener noreferrer"><Icon name="nav" size={16} /> Directions</a>
         </div>
       </aside>
     </div>
