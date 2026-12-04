@@ -35,8 +35,8 @@ export function FilterChips({
   onRemovePay: (id: string) => void;
   items: string[];
   onRemoveItem: (item: string) => void;
-  when: 'today' | 'weekend' | null;
-  onToggleWhen: (target: 'today' | 'weekend') => void;
+  when: 'open' | 'today' | 'weekend' | null;
+  onToggleWhen: (target: 'open' | 'today' | 'weekend') => void;
   canSortNearest?: boolean;
   sortBy?: SortMode;
   onToggleNearest?: () => void;
@@ -83,6 +83,9 @@ export function FilterChips({
           {i}
         </Chip>
       ))}
+      <Chip active={when === 'open'} label="Open now" onClick={() => onToggleWhen('open')}>
+        Open now
+      </Chip>
       <Chip
         active={when === 'today'}
         label="Today"

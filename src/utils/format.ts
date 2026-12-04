@@ -73,6 +73,15 @@ export const isWeekend = (s: Pick<Sale, 'date'>): boolean => {
   return [5, 6, 0].includes(d.getDay()) && d >= t && d <= weekendEnd();
 };
 
+export function salePhase(sale: Pick<Sale, 'date' | 'start' | 'end'>, now: Date) {
+  const today = iso(now);
+  if (sale.date < today) return 'ended';
+  if (sale.date > today) return 'upcoming';
+  const clock = pad(now.getHours()) + ':' + pad(now.getMinutes());
+  if (clock >= sale.end) return 'ended';
+  return clock < sale.start ? 'upcoming' : 'open';
+}
+
 export interface EndingSoonInfo {
   minutesLeft: number;
   urgent: boolean;

@@ -51,6 +51,7 @@ import {
   buildMaster,
   countMeta,
   dayDiff,
+  salePhase,
   isWeekend,
   ranked,
   searchMaster,
@@ -109,7 +110,7 @@ export default function App() {
   const [locating, setLocating] = useState(false);
   const progAt = useRef(0);
 
-  const [when, setWhen] = useState<'today' | 'weekend' | null>(null);
+  const [when, setWhen] = useState<'open' | 'today' | 'weekend' | null>(null);
   const [sortBy, setSortBy] = useState<SortMode>('soonest');
   const [saleType, setSaleType] = useState<SaleType | null>(null);
   const [payF, setPayF] = useState<string[]>([]);
@@ -405,13 +406,23 @@ export default function App() {
     }
   };
 
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const refresh = () => setNow(new Date());
+    const timer = window.setInterval(refresh, 15000);
+    window.addEventListener('focus', refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refresh);
+    };
+  }, []);
   const matches = useMemo(() => {
     const filtered = sales
-      .filter((s) => dayDiff(s.date) >= 0)
+      .filter((s) => salePhase(s, now) !== 'ended')
       .filter(
         (s) =>
           !when ||
-          (when === 'today' ? dayDiff(s.date) === 0 : isWeekend(s)),
+          (when === 'open' ? salePhase(s, now) === 'open' : when === 'today' ? dayDiff(s.date) === 0 : isWeekend(s)),
       )
       .filter((s) => payF.every((id) => (s.pay || []).includes(id)))
       .filter((s) => !saleType || (s.saleType || 'Garage Sale') === saleType)
@@ -429,7 +440,7 @@ export default function App() {
           }),
       );
     return sortSalesByMode(filtered, sortBy, userLoc);
-  }, [sales, when, saleType, payF, onlySaved, saved, cats, items, sortBy, userLoc]);
+  }, [sales, now, when, saleType, payF, onlySaved, saved, cats, items, sortBy, userLoc]);
 
   const visible = useMemo(
     () =>
@@ -1361,10 +1372,10 @@ export default function App() {
     const savedSet = new Set(saved);
     let count = 0;
     for (const s of sales) {
-      if (dayDiff(s.date) >= 0 && savedSet.has(s.id)) count++;
+      if (salePhase(s, now) !== 'ended' && savedSet.has(s.id)) count++;
     }
     return count;
-  }, [sales, saved]);
+  }, [sales, saved, now]);
   const mine = useMemo(() => {
     const raw = sales.filter((x) => x.ownerId === 'me');
     if (raw.length <= 1 || listingOrder.length === 0) return raw;
@@ -1390,7 +1401,7 @@ export default function App() {
     onRemoveItem: (item: string) =>
       setItems((p) => p.filter((x) => x !== item)),
     when,
-    onToggleWhen: (target: 'today' | 'weekend') =>
+    onToggleWhen: (target: 'open' | 'today' | 'weekend') =>
       setWhen((p) => (p === target ? null : target)),
     canSortNearest: !!userLoc,
     sortBy,
